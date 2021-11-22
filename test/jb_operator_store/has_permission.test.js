@@ -68,16 +68,16 @@ describe(`JBOperatorStore::hasPermission(...)`, function () {
   });
 
   it(`Doesn't have permission, never set`, async function () {
-    let hasPermission = await jbOperatorStore
-      .connect(signers[0])
-      .hasPermission(
-        /*operator=*/ signers[1].address,
-        /*account=*/ signers[0].address,
-        /*domain=*/ 1,
-        /*permissionIndex=*/ 3,
-      );
-
-    expect(hasPermission).to.be.false;
+    expect(
+      await jbOperatorStore
+        .connect(signers[0])
+        .hasPermission(
+          /*operator=*/ signers[1].address,
+          /*account=*/ signers[0].address,
+          /*domain=*/ 1,
+          /*permissionIndex=*/ 3,
+        ),
+    ).to.be.be.false;
   });
 
   it(`Doesn't have permission, indexes differ`, async function () {
