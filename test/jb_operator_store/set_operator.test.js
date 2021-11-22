@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { ethers } from 'hardhat';
-import { BigNumber } from 'ethers';
+
+import { makePackedPermissions } from '../helpers/utils';
 
 describe(`JBOperatorStore::setOperator(...)`, function () {
   let jbOperatorStoreFactory;
@@ -14,13 +15,6 @@ describe(`JBOperatorStore::setOperator(...)`, function () {
 
     signers = await ethers.getSigners();
   });
-
-  function makePackedPermissions(permissionIndexes) {
-    return permissionIndexes.reduce(
-      (sum, i) => sum.add(BigNumber.from(2).pow(i)),
-      BigNumber.from(0),
-    );
-  }
 
   async function setOperatorAndValidateEvent(
     operator,
