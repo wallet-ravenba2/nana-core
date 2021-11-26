@@ -7,7 +7,6 @@ import jbOperatoreStore from '../../artifacts/contracts/JBOperatorStore.sol/JBOp
 import jbProjects from '../../artifacts/contracts/JBProjects.sol/JBProjects.json';
 import jbTerminal from '../../artifacts/contracts/interfaces/IJBTerminal.sol/IJBTerminal.json';
 
-// TODO(odd-amphora): Permissions.
 describe('JBDirectory::isTerminalDelegateOf(...)', function () {
   const PROJECT_ID = 13;
 
@@ -75,15 +74,12 @@ describe('JBDirectory::isTerminalDelegateOf(...)', function () {
   });
 
   it('Should return true if delegate is set', async function () {
-    const { caller, jbDirectory, terminal1, terminal2, terminal1Delegate, terminal2Delegate } =
-      await setup();
+    const { caller, jbDirectory, terminal1Delegate, terminal2Delegate } = await setup();
 
-    expect(
-      await jbDirectory.connect(caller).isTerminalDelegateOf(PROJECT_ID, terminal1Delegate),
-    ).to.be.true;
+    expect(await jbDirectory.connect(caller).isTerminalDelegateOf(PROJECT_ID, terminal1Delegate)).to
+      .be.true;
 
-    expect(
-      await jbDirectory.connect(caller).isTerminalDelegateOf(PROJECT_ID, terminal2Delegate),
-    ).to.be.true;
+    expect(await jbDirectory.connect(caller).isTerminalDelegateOf(PROJECT_ID, terminal2Delegate)).to
+      .be.true;
   });
 });
