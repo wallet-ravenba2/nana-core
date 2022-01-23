@@ -15,7 +15,6 @@ import jbTokenStore from '../../artifacts/contracts/JBTokenStore.sol/JBTokenStor
 
 describe('JBController::launchProjectFor(...)', function () {
   const PROJECT_ID = 1;
-  const PROJECT_HANDLE = ethers.utils.formatBytes32String('PROJECT_1');
   const METADATA_CID = '';
   const METADATA_DOMAIN = 1234;
   const PROJECT_START = '1';
@@ -71,7 +70,7 @@ describe('JBController::launchProjectFor(...)', function () {
     );
 
     await mockJbProjects.mock.createFor
-      .withArgs(projectOwner.address, PROJECT_HANDLE, [METADATA_CID, METADATA_DOMAIN])
+      .withArgs(projectOwner.address, [METADATA_CID, METADATA_DOMAIN])
       .returns(PROJECT_ID);
 
     await mockJbDirectory.mock.setControllerOf.withArgs(PROJECT_ID, jbController.address).returns();
@@ -207,7 +206,6 @@ describe('JBController::launchProjectFor(...)', function () {
         .connect(projectOwner)
         .callStatic.launchProjectFor(
           projectOwner.address,
-          PROJECT_HANDLE,
           [METADATA_CID, METADATA_DOMAIN],
           fundingCycleData,
           fundingCycleMetadata.unpacked,
@@ -222,7 +220,6 @@ describe('JBController::launchProjectFor(...)', function () {
       .connect(projectOwner)
       .launchProjectFor(
         projectOwner.address,
-        PROJECT_HANDLE,
         [METADATA_CID, METADATA_DOMAIN],
         fundingCycleData,
         fundingCycleMetadata.unpacked,
@@ -284,7 +281,6 @@ describe('JBController::launchProjectFor(...)', function () {
         .connect(projectOwner)
         .callStatic.launchProjectFor(
           projectOwner.address,
-          PROJECT_HANDLE,
           [METADATA_CID, METADATA_DOMAIN],
           fundingCycleData,
           fundingCycleMetadata.unpacked,
@@ -301,7 +297,6 @@ describe('JBController::launchProjectFor(...)', function () {
         .connect(projectOwner)
         .launchProjectFor(
           projectOwner.address,
-          PROJECT_HANDLE,
           [METADATA_CID, METADATA_DOMAIN],
           fundingCycleData,
           fundingCycleMetadata.unpacked,
@@ -331,7 +326,6 @@ describe('JBController::launchProjectFor(...)', function () {
       .connect(projectOwner)
       .launchProjectFor(
         projectOwner.address,
-        PROJECT_HANDLE,
         [METADATA_CID, METADATA_DOMAIN],
         fundingCycleData,
         fundingCycleMetadata.unpacked,
@@ -364,7 +358,6 @@ describe('JBController::launchProjectFor(...)', function () {
       .connect(projectOwner)
       .launchProjectFor(
         projectOwner.address,
-        PROJECT_HANDLE,
         [METADATA_CID, METADATA_DOMAIN],
         fundingCycleData,
         fundingCycleMetadata.unpacked,
@@ -398,7 +391,6 @@ describe('JBController::launchProjectFor(...)', function () {
       .connect(projectOwner)
       .launchProjectFor(
         projectOwner.address,
-        PROJECT_HANDLE,
         [METADATA_CID, METADATA_DOMAIN],
         fundingCycleData,
         fundingCycleMetadata.unpacked,
