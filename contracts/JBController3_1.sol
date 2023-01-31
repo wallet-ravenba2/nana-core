@@ -29,6 +29,10 @@ import './libraries/JBSplitsGroups.sol';
   Inherits from -
   JBOperatable: Several functions in this contract can only be accessed by a project owner, or an address that has been preconfifigured to be an operator of the project.
   ERC165: Introspection on interface adherance. 
+
+  @dev
+  This Controller manages a project's reserved tokens explicitly instead of through a passive tracker property. 
+  It is backwards compatible with the original IJBController, and exposes convenience view methods as part of IJBController3_1 for clearer queries.
 */
 contract JBController3_1 is JBOperatable, ERC165, IJBController, IJBController3_1, IJBMigratable {
   // A library that parses the packed funding cycle metadata into a more friendly format.
