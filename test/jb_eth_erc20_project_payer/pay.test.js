@@ -41,16 +41,21 @@ describe('JBETHERC20ProjectPayer::pay(...)', function () {
     let mockToken = await smock.fake(ierc20.abi);
 
     let jbProjectPayerFactory = await ethers.getContractFactory('JBETHERC20ProjectPayer');
-    let jbProjectPayer = await jbProjectPayerFactory.deploy(
-      INITIAL_PROJECT_ID,
-      INITIAL_BENEFICIARY,
-      INITIAL_PREFER_CLAIMED_TOKENS,
-      INITIAL_MEMO,
-      INITIAL_METADATA,
-      INITIAL_PREFER_ADD_TO_BALANCE,
-      mockJbDirectory.address,
-      owner.address,
-    );
+    let jbProjectPayer = await jbProjectPayerFactory
+      .connect(deployer)
+      .deploy(mockJbDirectory.address);
+
+    await jbProjectPayer
+      .connect(deployer)
+      .initialize(
+        INITIAL_PROJECT_ID,
+        INITIAL_BENEFICIARY,
+        INITIAL_PREFER_CLAIMED_TOKENS,
+        INITIAL_MEMO,
+        INITIAL_METADATA,
+        INITIAL_PREFER_ADD_TO_BALANCE,
+        owner.address,
+      );
 
     return {
       deployer,
