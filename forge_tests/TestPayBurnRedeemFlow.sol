@@ -6,7 +6,7 @@ import /* {*} from */ "./helpers/TestBaseWorkflow.sol";
 // Project can issue token, receive payments in exchange for tokens, burn some of the claimed tokens, allow holders to redeem rest of tokens.
 contract TestPayBurnRedeemFlow_Local is TestBaseWorkflow {
     IJBController3_1 private _controller;
-    IJBPayoutRedemptionPaymentTerminal3_1 private _terminal;
+    IJBPaymentTerminal private _terminal;
     JBTokenStore private _tokenStore;
     JBFundingCycleData private _data;
     JBFundingCycleMetadata _metadata;
@@ -20,13 +20,13 @@ contract TestPayBurnRedeemFlow_Local is TestBaseWorkflow {
         _projectOwner = multisig();
         _beneficiary = beneficiary();
         _controller = jbController();
-        _terminal = jbETHPaymentTerminal();
+        _terminal = jbPayoutRedemptionTerminal();
         _tokenStore = jbTokenStore();
         _data = JBFundingCycleData({
             duration: 0,
             weight: 1000 * 10 ** 18,
             discountRate: 0,
-            ballot: IJBFundingCycleBallot(address(0))
+            ballot: JBReconfigurationBufferBallot(address(0))
         });
         _metadata = JBFundingCycleMetadata({
             global: JBGlobalFundingCycleMetadata({
@@ -35,17 +35,13 @@ contract TestPayBurnRedeemFlow_Local is TestBaseWorkflow {
                 pauseTransfers: false
             }),
             reservedRate: 0,
-            redemptionRate: jbLibraries().MAX_REDEMPTION_RATE(), //100%
-            baseCurrency: 1,
+            redemptionRate: JBConstants.MAX_REDEMPTION_RATE,
+            baseCurrency: uint32(uint160(JBTokens.ETH)),
             pausePay: false,
-            pauseDistributions: false,
-            pauseRedeem: false,
-            pauseBurn: false,
             allowMinting: false,
             allowTerminalMigration: false,
             allowControllerMigration: false,
             holdFees: false,
-            preferClaimedTokenOverride: false,
             useTotalOverflowForRedemptions: false,
             useDataSourceForPay: false,
             useDataSourceForRedeem: false,
@@ -56,43 +52,36 @@ contract TestPayBurnRedeemFlow_Local is TestBaseWorkflow {
         IJBPaymentTerminal[] memory _terminals = new IJBPaymentTerminal[](1);
         _terminals[0] = (_terminal);
 
-        JBFundAccessConstraints[] memory _fundAccessConstraints = new JBFundAccessConstraints[](1);
-        JBCurrencyAmount[] memory _distributionLimits = new JBCurrencyAmount[](1);
-        JBCurrencyAmount[] memory _overflowAllowances = new JBCurrencyAmount[](1);
-
-        _distributionLimits[0] = JBCurrencyAmount({value: 0, currency: jbLibraries().ETH()});
-
-        _overflowAllowances[0] = JBCurrencyAmount({value: 0, currency: jbLibraries().ETH()});
-
-        _fundAccessConstraints[0] = JBFundAccessConstraints({
-            terminal: _terminal,
-            token: jbLibraries().ETHToken(),
-            distributionLimits: _distributionLimits,
-            overflowAllowances: _overflowAllowances
-        });
-
-        JBFundingCycleConfiguration[] memory _cycleConfig = new JBFundingCycleConfiguration[](1);
-
+        // Package up cycle config.
+        JBFundingCycleConfig[] memory _cycleConfig = new JBFundingCycleConfig[](1);
         _cycleConfig[0].mustStartAtOrAfter = 0;
         _cycleConfig[0].data = _data;
         _cycleConfig[0].metadata = _metadata;
         _cycleConfig[0].groupedSplits = new JBGroupedSplits[](0);
-        _cycleConfig[0].fundAccessConstraints = _fundAccessConstraints;
+        _cycleConfig[0].fundAccessConstraints = new JBFundAccessConstraints[](0);
 
-        // Make a dummy project that'll receive fees.
+        // Package up terminal config.
+        JBTerminalConfig[] memory _terminalConfigurations = new JBTerminalConfig[](1);
+        JBAccountingContextConfig[] memory _accountingContexts = new JBAccountingContextConfig[](1);
+        _accountingContexts[0] =
+            JBAccountingContextConfig({token: JBTokens.ETH, standard: JBTokenStandards.NATIVE});
+        _terminalConfigurations[0] =
+            JBTerminalConfig({terminal: _terminal, accountingContextConfigs: _accountingContexts});
+
+        // dummy project that will receive fees
         _controller.launchProjectFor({
-            owner: address(420), // random
+            owner: _projectOwner,
             projectMetadata: JBProjectMetadata({content: "myIPFSHash", domain: 1}),
-            configurations: new JBFundingCycleConfiguration[](0),
-            terminals: new IJBPaymentTerminal[](0),
+            fundingCycleConfigurations: _cycleConfig,
+            terminalConfigurations: _terminalConfigurations,
             memo: ""
         });
 
         _projectId = _controller.launchProjectFor({
             owner: _projectOwner,
             projectMetadata: JBProjectMetadata({content: "myIPFSHash", domain: 1}),
-            configurations: _cycleConfig,
-            terminals: _terminals,
+            fundingCycleConfigurations: _cycleConfig,
+            terminalConfigurations: _terminalConfigurations,
             memo: ""
         });
     }
@@ -112,10 +101,9 @@ contract TestPayBurnRedeemFlow_Local is TestBaseWorkflow {
         _terminal.pay{value: _ethPayAmount}({
             projectId: _projectId,
             amount: _ethPayAmount,
-            token: address(0), //unused
+            token: JBTokens.ETH, //unused
             beneficiary: _beneficiary,
             minReturnedTokens: 0,
-            preferClaimedTokens: _payPreferClaimed,
             memo: "Take my money!",
             metadata: new bytes(0)
         });
@@ -127,8 +115,8 @@ contract TestPayBurnRedeemFlow_Local is TestBaseWorkflow {
         // Make sure the ETH balance in terminal is up to date.
         uint256 _terminalBalance = _ethPayAmount;
         assertEq(
-            jbPaymentTerminalStore().balanceOf(
-                IJBSingleTokenPaymentTerminal(address(_terminal)), _projectId
+            jbTerminalStore().balanceOf(
+                IJBPaymentTerminal(address(_terminal)), _projectId, JBTokens.ETH
             ),
             _terminalBalance
         );
@@ -147,8 +135,7 @@ contract TestPayBurnRedeemFlow_Local is TestBaseWorkflow {
             holder: _beneficiary,
             projectId: _projectId,
             tokenCount: _burnTokenAmount,
-            memo: "I hate tokens!",
-            preferClaimedTokens: _burnPreferClaimed
+            memo: "I hate tokens!"
         });
 
         // verify: beneficiary should have a new balance of JBTokens
@@ -165,11 +152,10 @@ contract TestPayBurnRedeemFlow_Local is TestBaseWorkflow {
         uint256 _reclaimAmt = _terminal.redeemTokensOf({
             holder: _beneficiary,
             projectId: _projectId,
-            tokenCount: _redeemTokenAmount,
-            token: address(0), // unused
-            minReturnedTokens: 0,
+            token: JBTokens.ETH, // unused
+            count: _redeemTokenAmount,
+            minReclaimed: 0,
             beneficiary: payable(_beneficiary),
-            memo: "Refund me now!",
             metadata: new bytes(0)
         });
 
@@ -178,8 +164,8 @@ contract TestPayBurnRedeemFlow_Local is TestBaseWorkflow {
 
         // Make sure the ETH balance in terminal is up to date.
         assertEq(
-            jbPaymentTerminalStore().balanceOf(
-                IJBSingleTokenPaymentTerminal(address(_terminal)), _projectId
+            jbTerminalStore().balanceOf(
+                IJBPaymentTerminal(address(_terminal)), _projectId, JBTokens.ETH
             ),
             _terminalBalance - _reclaimAmt
         );
