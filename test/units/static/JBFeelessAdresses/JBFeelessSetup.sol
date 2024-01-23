@@ -9,12 +9,12 @@ Tests relative to this contract will be dependent on mock calls/emits and stdSto
 */
 contract JBFeelessSetup is JBTest {
     address _owner = makeAddr("owner");
-    
+
     // Target Contract
     IJBFeelessAddresses public _feelessAddresses;
 
     function feelessAddressesSetup() public virtual {
         // Instantiate the contract being tested
-        _feelessAddresses = new JBFeelessAddresses();
+        _feelessAddresses = new JBFeelessAddresses(_owner);
     }
 }
